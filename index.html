@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="HitoMemo">
+  <title>HitoMemo</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --primary: #4A90D9;
+      --primary-light: #E8F4FE;
+      --danger: #FF4D4F;
+      --success: #52C41A;
+      --bg: #F5F7FA;
+      --card-bg: #FFFFFF;
+      --text: #333333;
+      --text-secondary: #888888;
+      --border: #E8E8E8;
+      --header-h: 56px;
+      --nav-h: 60px;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ========== Header ========== */
+    #header {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: var(--header-h);
+      background: white;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      z-index: 100;
+      gap: 10px;
+    }
+    #btn-back {
+      display: none;
+      background: none;
+      border: none;
+      font-size: 20px;
+      cursor: pointer;
+      color: var(--primary);
+      padding: 4px 8px 4px 0;
+    }
+    #btn-back.visible { display: block; }
+    #header-title { flex: 1; font-size: 17px; font-weight: 600; }
+
+    /* ========== Content ========== */
+    #content {
+      position: fixed;
+      top: var(--header-h);
+      bottom: var(--nav-h);
+      left: 0; right: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* ========== Search & Sort Bar ========== */
+    #search-bar {
+      position: sticky;
+      top: 0;
+      background: white;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      gap: 8px;
+      z-index: 10;
+    }
+    #search-input {
+      flex: 1;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      outline: none;
+      background: var(--bg);
+    }
+    #search-input:focus { border-color: var(--primary); background: white; }
+    #sort-select {
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      background: white;
+      outline: none;
+      -webkit-appearance: none;
+      appearance: none;
+      color: var(--text);
+    }
+
+    /* ========== Record Cards ========== */
+    #records-list { padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+    .record-card {
+      background: white;
+      border-radius: 12px;
+      padding: 14px 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+      cursor: pointer;
+      transition: transform 0.1s, box-shadow 0.1s;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .record-card:active { transform: scale(0.98); box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+    .card-body { flex: 1; min-width: 0; }
+    .card-name { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+    .card-sub { font-size: 13px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-badge {
+      flex-shrink: 0;
+      padding: 3px 9px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .badge-new { background: #E8F4FE; color: #1890FF; }
+    .badge-existing { background: #F6FFED; color: #389E0D; }
+    .badge-dup { background: #FFF7E6; color: #D48806; }
+    .card-arrow { color: #CCC; font-size: 16px; }
+
+    .empty-state { text-align: center; padding: 60px 20px; color: var(--text-secondary); }
+    .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+    .empty-state p { font-size: 14px; line-height: 1.7; }
+
+    /* ========== Detail View ========== */
+    #detail-content { padding: 16px; }
+    .detail-section {
+      background: white;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .detail-section-title {
+      padding: 10px 16px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      background: #FAFAFA;
+      border-bottom: 1px solid var(--border);
+    }
+    .detail-row {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .detail-row:last-child { border-bottom: none; }
+    .detail-label { font-size: 12px; color: var(--text-secondary); margin-bottom: 3px; }
+    .detail-value { font-size: 15px; white-space: pre-wrap; line-height: 1.5; }
+    .detail-value.empty { color: #CCC; font-style: italic; font-size: 13px; }
+    .detail-actions { padding: 16px; display: flex; gap: 10px; padding-bottom: 24px; }
+
+    /* ========== Form View ========== */
+    #form-container { padding: 16px; }
+    .form-group { margin-bottom: 16px; }
+    .form-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+    .required { color: var(--danger); margin-left: 3px; }
+    .form-control {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 15px;
+      outline: none;
+      background: white;
+      -webkit-appearance: none;
+      appearance: none;
+      font-family: inherit;
+      color: var(--text);
+    }
+    .form-control:focus { border-color: var(--primary); }
+    textarea.form-control { min-height: 90px; resize: vertical; }
+    select.form-control {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='7' viewBox='0 0 12 7'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23888' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 13px center;
+      padding-right: 36px;
+    }
+
+    /* ========== Buttons ========== */
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: opacity 0.15s;
+      font-family: inherit;
+    }
+    .btn:active { opacity: 0.75; }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-secondary { background: white; color: var(--text); border: 1.5px solid var(--border); }
+    .btn-danger { background: white; color: var(--danger); border: 1.5px solid var(--danger); }
+    .btn + .btn { margin-top: 10px; }
+
+    /* ========== Settings View ========== */
+    #settings-content { padding: 16px; padding-bottom: 32px; }
+    .settings-card {
+      background: white;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .settings-card-title {
+      padding: 14px 16px 12px;
+      font-size: 15px;
+      font-weight: 700;
+      border-bottom: 1px solid var(--border);
+    }
+    .settings-card-body { padding: 16px; }
+
+    .connection-status { font-size: 14px; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .dot-ok { background: var(--success); }
+    .dot-ng { background: var(--danger); }
+
+    .setup-step { display: flex; gap: 12px; margin-bottom: 14px; align-items: flex-start; }
+    .step-num {
+      width: 26px; height: 26px;
+      background: var(--primary);
+      color: white;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .step-text { font-size: 14px; line-height: 1.6; }
+    .step-text strong { font-weight: 600; color: var(--text); }
+
+    .code-block {
+      background: #1A1A2E;
+      color: #A8D8A8;
+      padding: 12px;
+      border-radius: 8px;
+      font-family: 'Courier New', monospace;
+      font-size: 11px;
+      white-space: pre;
+      overflow-x: auto;
+      overflow-y: auto;
+      max-height: 180px;
+      margin: 8px 0;
+    }
+    .copy-btn {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .copy-btn:active { opacity: 0.8; }
+
+    /* Field management */
+    .field-item {
+      display: flex;
+      align-items: center;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--border);
+      gap: 10px;
+    }
+    .field-item:last-child { border-bottom: none; }
+    .field-grip { color: #CCC; font-size: 16px; cursor: grab; }
+    .field-item-label { flex: 1; font-size: 14px; font-weight: 500; }
+    .field-item-type {
+      font-size: 11px;
+      color: var(--text-secondary);
+      padding: 2px 7px;
+      background: var(--bg);
+      border-radius: 4px;
+    }
+    .field-del-btn {
+      background: none;
+      border: none;
+      color: var(--danger);
+      font-size: 20px;
+      cursor: pointer;
+      padding: 2px 4px;
+      line-height: 1;
+    }
+
+    .add-field-section { border-top: 1px solid var(--border); padding-top: 14px; margin-top: 4px; }
+    .add-field-title { font-size: 13px; font-weight: 600; margin-bottom: 10px; }
+    .add-field-row { display: flex; gap: 8px; margin-bottom: 8px; }
+    .add-field-row input, .add-field-row select {
+      flex: 1;
+      padding: 9px 10px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+    }
+    .add-field-row input:focus, .add-field-row select:focus { border-color: var(--primary); }
+
+    /* ========== Bottom Navigation ========== */
+    #bottom-nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      height: var(--nav-h);
+      background: white;
+      border-top: 1px solid var(--border);
+      display: flex;
+      padding-bottom: env(safe-area-inset-bottom, 0);
+      z-index: 100;
+    }
+    .nav-btn {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      background: none;
+      cursor: pointer;
+      gap: 2px;
+      font-size: 10px;
+      color: var(--text-secondary);
+      font-family: inherit;
+    }
+    .nav-btn .nav-icon { font-size: 22px; }
+    .nav-btn.active { color: var(--primary); }
+
+    /* ========== Toast ========== */
+    #toast {
+      position: fixed;
+      bottom: calc(var(--nav-h) + 12px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(30, 30, 30, 0.88);
+      color: white;
+      padding: 10px 20px;
+      border-radius: 20px;
+      font-size: 13px;
+      z-index: 500;
+      opacity: 0;
+      transition: opacity 0.3s;
+      white-space: nowrap;
+      max-width: calc(100vw - 40px);
+      text-align: center;
+    }
+    #toast.show { opacity: 1; }
+
+    /* ========== Modal ========== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 400;
+      display: flex;
+      align-items: flex-end;
+    }
+    .modal-sheet {
+      background: white;
+      border-radius: 20px 20px 0 0;
+      padding: 24px 20px;
+      width: 100%;
+      padding-bottom: calc(24px + env(safe-area-inset-bottom, 0));
+    }
+    .modal-title { font-size: 17px; font-weight: 700; margin-bottom: 10px; }
+    .modal-desc { font-size: 14px; color: #666; line-height: 1.6; margin-bottom: 20px; }
+    .modal-btns { display: flex; gap: 10px; }
+
+    /* ========== Spinner ========== */
+    .loading-view {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+    .spinner {
+      width: 32px; height: 32px;
+      border: 3px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 12px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ========== Misc ========== */
+    .text-secondary { color: var(--text-secondary); font-size: 13px; }
+    .mt8 { margin-top: 8px; }
+    .mt12 { margin-top: 12px; }
+    .mt16 { margin-top: 16px; }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<header id="header">
+  <button id="btn-back" onclick="goBack()">← 戻る</button>
+  <h1 id="header-title">👥 HitoMemo</h1>
+</header>
+
+<!-- Main Content -->
+<div id="content">
+
+  <!-- ===== LIST VIEW ===== -->
+  <div id="view-list" class="view active">
+    <div id="search-bar">
+      <input id="search-input" type="search" placeholder="🔍 名前・仕事・場所で検索…"
+             oninput="onSearch(this.value)">
+      <select id="sort-select" onchange="onSort(this.value)">
+        <option value="new">新しい順</option>
+        <option value="old">古い順</option>
+        <option value="name">名前順</option>
+      </select>
+    </div>
+    <div id="records-list">
+      <div class="loading-view"><div class="spinner"></div>読み込み中…</div>
+    </div>
+  </div>
+
+  <!-- ===== DETAIL VIEW ===== -->
+  <div id="view-detail" class="view">
+    <div id="detail-content"></div>
+    <div class="detail-actions">
+      <button class="btn btn-secondary" onclick="editCurrent()">✏️ 編集する</button>
+      <button class="btn btn-danger" onclick="confirmDelete()">🗑️ 削除する</button>
+    </div>
+  </div>
+
+  <!-- ===== FORM VIEW ===== -->
+  <div id="view-form" class="view">
+    <div id="form-container"></div>
+  </div>
+
+  <!-- ===== SETTINGS VIEW ===== -->
+  <div id="view-settings" class="view">
+    <div id="settings-content">
+
+      <!-- 接続設定 -->
+      <div class="settings-card">
+        <div class="settings-card-title">🔗 接続設定</div>
+        <div class="settings-card-body">
+          <div class="connection-status" id="conn-status">
+            <span class="dot dot-ng"></span> 未設定
+          </div>
+          <input type="url" id="gas-url-input" class="form-control"
+                 placeholder="https://script.google.com/macros/s/…/exec"
+                 style="margin-bottom:10px;">
+          <button class="btn btn-primary" onclick="saveGasUrl()">💾 URLを保存して接続</button>
+          <div style="margin-top:16px; padding:12px; background:#F5F7FA; border-radius:8px;">
+            <div style="font-size:12px; color:#888; margin-bottom:6px;">🔐 セキュリティトークン（自動生成・変更不要）</div>
+            <div id="token-display" style="font-size:11px; font-family:monospace; color:#555; word-break:break-all; line-height:1.6;"></div>
+            <div style="font-size:11px; color:#AAA; margin-top:6px;">※「コードをコピー」を押すと、このトークンがGASコードに自動で含まれます</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- セットアップガイド -->
+      <div class="settings-card">
+        <div class="settings-card-title">📋 初回セットアップ（5ステップ）</div>
+        <div class="settings-card-body">
+          <div class="setup-step">
+            <div class="step-num">1</div>
+            <div class="step-text">
+              <strong>Googleスプレッドシートを開く</strong><br>
+              新規作成するか、既存のスプレッドシートを開く
+            </div>
+          </div>
+          <div class="setup-step">
+            <div class="step-num">2</div>
+            <div class="step-text">
+              <strong>Apps Scriptを開く</strong><br>
+              メニュー「拡張機能」→「Apps Script」をクリック
+            </div>
+          </div>
+          <div class="setup-step">
+            <div class="step-num">3</div>
+            <div class="step-text">
+              <strong>コードを貼り付ける</strong><br>
+              下のコードを全コピーして、Apps Scriptに貼り付けて保存（💾）
+            </div>
+          </div>
+          <div class="code-block" id="gas-code-display"></div>
+          <button class="copy-btn" onclick="copyCode()">📋 コードをコピー</button>
+
+          <div class="setup-step mt16">
+            <div class="step-num">4</div>
+            <div class="step-text">
+              <strong>デプロイする</strong><br>
+              右上「デプロイ」→「新しいデプロイ」→ 種類：ウェブアプリ<br>
+              ・実行ユーザー：<strong>自分</strong><br>
+              ・アクセスできるユーザー：<strong>全員</strong><br>
+              →「デプロイ」ボタンを押す
+            </div>
+          </div>
+          <div class="setup-step">
+            <div class="step-num">5</div>
+            <div class="step-text">
+              <strong>URLをコピーして上に貼り付ける</strong><br>
+              「ウェブアプリのURL」をコピー → 上の接続設定に貼り付けて保存
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 項目管理 -->
+      <div class="settings-card">
+        <div class="settings-card-title">📝 項目の管理</div>
+        <div class="settings-card-body">
+          <p class="text-secondary" style="margin-bottom:12px;">
+            登録フォームの項目を追加・削除できます。<br>
+            ⚠️ 削除するとその列のデータも消えます。
+          </p>
+          <div id="fields-list-ui"></div>
+
+          <div class="add-field-section">
+            <div class="add-field-title">➕ 新しい項目を追加</div>
+            <div class="add-field-row">
+              <input type="text" id="new-field-label" placeholder="項目名（例：趣味）">
+              <select id="new-field-type" onchange="toggleOptionsRow()">
+                <option value="text">1行テキスト</option>
+                <option value="textarea">複数行テキスト</option>
+                <option value="select">選択肢</option>
+                <option value="date">日付</option>
+                <option value="number">数字</option>
+              </select>
+            </div>
+            <div id="options-row" style="display:none; margin-bottom:8px;">
+              <input type="text" id="new-field-options"
+                     placeholder="選択肢1,選択肢2,選択肢3（カンマ区切り）"
+                     style="width:100%; padding:9px 10px; border:1.5px solid var(--border); border-radius:8px; font-size:13px; font-family:inherit;">
+            </div>
+            <button class="btn btn-secondary" onclick="addNewField()" style="font-size:14px; padding:10px;">
+              項目を追加リストへ
+            </button>
+          </div>
+
+          <div class="mt16">
+            <button class="btn btn-primary" onclick="saveFields()">💾 項目の変更をスプレッドシートに保存</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div><!-- /content -->
+
+<!-- Bottom Navigation -->
+<nav id="bottom-nav">
+  <button class="nav-btn active" id="nav-list" onclick="switchToList()">
+    <span class="nav-icon">👥</span>一覧
+  </button>
+  <button class="nav-btn" id="nav-add" onclick="showAddForm()">
+    <span class="nav-icon">➕</span>追加
+  </button>
+  <button class="nav-btn" id="nav-settings" onclick="switchToSettings()">
+    <span class="nav-icon">⚙️</span>設定
+  </button>
+</nav>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+// =============================================
+// GAS Code Template (embedded)
+// =============================================
+const GAS_CODE = `const SECRET_TOKEN = '{{HITOMEMO_TOKEN}}';
+const DATA_SHEET = '人脈マスタ';
+const FIELDS_SHEET = 'フィールド設定';
+
+const DEFAULT_FIELDS = [
+  {id:'name',label:'名前',type:'text',options:'',required:true},
+  {id:'location',label:'住んでいるところ',type:'text',options:'',required:false},
+  {id:'age',label:'年齢',type:'number',options:'',required:false},
+  {id:'job',label:'仕事',type:'text',options:'',required:false},
+  {id:'source',label:'流入元',type:'text',options:'',required:false},
+  {id:'contact_type',label:'新規/既存/被り',type:'select',options:'新規,既存,被り',required:false},
+  {id:'method',label:'手段',type:'select',options:'対面,Zoom,その他',required:false},
+  {id:'goal',label:'やりたい事',type:'textarea',options:'',required:false},
+  {id:'goal_achieved',label:'やりたい事はどうなったら達成か',type:'textarea',options:'',required:false},
+  {id:'goal_deadline',label:'いつまでにやりたいか',type:'text',options:'',required:false},
+  {id:'goal_missing',label:'達成に足りないもの・必要なもの',type:'textarea',options:'',required:false},
+  {id:'goal_steps',label:'達成までに逆算するといつまでに何をすべきか？',type:'textarea',options:'',required:false},
+  {id:'memo',label:'メモ',type:'textarea',options:'',required:false}
+];
+
+function doPost(e) {
+  try {
+    var d = JSON.parse(e.postData.contents);
+    if (d.token !== SECRET_TOKEN) return out({success:false, error:'Unauthorized'});
+    var r;
+    switch(d.action) {
+      case 'getRecords':   r = getRecords();              break;
+      case 'addRecord':    r = addRecord(d.record);       break;
+      case 'updateRecord': r = updateRecord(d.record);    break;
+      case 'deleteRecord': r = deleteRecord(d.id);        break;
+      case 'getFields':    r = getFields();               break;
+      case 'updateFields': r = updateFields(d.fields);   break;
+      default:             r = {success:false,error:'Unknown action'};
+    }
+    return out(r);
+  } catch(err) {
+    return out({success:false, error:err.toString()});
+  }
+}
+
+function doGet(e) {
+  return out({success:false, error:'Not allowed'});
+}
+
+function out(data) {
+  return ContentService
+    .createTextOutput(JSON.stringify(data))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function getFields() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(FIELDS_SHEET);
+  if (!sh || sh.getLastRow() < 2) {
+    if (!sh) sh = ss.insertSheet(FIELDS_SHEET);
+    initFieldsSheet(sh);
+    return {success:true, fields:DEFAULT_FIELDS};
+  }
+  var rows = sh.getRange(2, 1, sh.getLastRow()-1, 5).getValues();
+  var fields = rows
+    .map(function(r){ return {id:r[0],label:r[1],type:r[2],options:r[3],required:r[4]===true||r[4]==='TRUE'}; })
+    .filter(function(f){ return !!f.id; });
+  return {success:true, fields:fields};
+}
+
+function initFieldsSheet(sh) {
+  sh.clearContents();
+  sh.appendRow(['id','label','type','options','required']);
+  DEFAULT_FIELDS.forEach(function(f){ sh.appendRow([f.id,f.label,f.type,f.options||'',f.required||false]); });
+}
+
+function updateFields(fields) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(FIELDS_SHEET) || ss.insertSheet(FIELDS_SHEET);
+  sh.clearContents();
+  sh.appendRow(['id','label','type','options','required']);
+  fields.forEach(function(f){ sh.appendRow([f.id,f.label,f.type,f.options||'',f.required||false]); });
+  syncDataHeaders(ss, fields);
+  return {success:true};
+}
+
+function syncDataHeaders(ss, fields) {
+  var sh = ss.getSheetByName(DATA_SHEET) || ss.insertSheet(DATA_SHEET);
+  var newH = ['ID'].concat(fields.map(function(f){return f.id;})).concat(['登録日時','更新日時']);
+  var oldH = sh.getLastColumn() > 0 ? sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0] : [];
+  var rows = sh.getLastRow() > 1 ? sh.getRange(2,1,sh.getLastRow()-1,sh.getLastColumn()).getValues() : [];
+  var remapped = rows.map(function(row) {
+    var obj = {}; oldH.forEach(function(h,i){obj[h]=row[i];});
+    return newH.map(function(h){ return obj[h] !== undefined ? obj[h] : ''; });
+  });
+  sh.clearContents();
+  sh.appendRow(newH);
+  remapped.forEach(function(r){ sh.appendRow(r); });
+}
+
+function getRecords() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(DATA_SHEET);
+  if (!sh || sh.getLastRow() < 2) return {success:true, records:[]};
+  var h = sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0];
+  var rows = sh.getRange(2,1,sh.getLastRow()-1,sh.getLastColumn()).getValues();
+  var records = rows.map(function(row){
+    var obj = {}; h.forEach(function(k,i){obj[k]=row[i];}); return obj;
+  }).filter(function(r){ return !!r.ID; });
+  return {success:true, records:records};
+}
+
+function addRecord(record) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(DATA_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(DATA_SHEET);
+    var f = getFields().fields;
+    sh.appendRow(['ID'].concat(f.map(function(x){return x.id;})).concat(['登録日時','更新日時']));
+  }
+  var h = sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0];
+  var now = new Date().toISOString();
+  var id = Utilities.getUuid();
+  record.ID = id; record['登録日時'] = now; record['更新日時'] = now;
+  sh.appendRow(h.map(function(k){ return record[k] !== undefined ? record[k] : ''; }));
+  return {success:true, id:id};
+}
+
+function updateRecord(record) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(DATA_SHEET);
+  if (!sh) return {success:false, error:'シートが見つかりません'};
+  var h = sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0];
+  var idCol = h.indexOf('ID');
+  var rows = sh.getRange(2,1,sh.getLastRow()-1,sh.getLastColumn()).getValues();
+  var idx = -1;
+  for (var i=0;i<rows.length;i++){ if(rows[i][idCol]===record.ID){idx=i;break;} }
+  if (idx < 0) return {success:false, error:'レコードが見つかりません'};
+  record['更新日時'] = new Date().toISOString();
+  var updated = h.map(function(k,i){ return record[k] !== undefined ? record[k] : rows[idx][i]; });
+  sh.getRange(idx+2,1,1,h.length).setValues([updated]);
+  return {success:true};
+}
+
+function deleteRecord(id) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(DATA_SHEET);
+  if (!sh) return {success:false, error:'シートが見つかりません'};
+  var h = sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0];
+  var idCol = h.indexOf('ID');
+  var rows = sh.getRange(2,1,sh.getLastRow()-1,sh.getLastColumn()).getValues();
+  var idx = -1;
+  for (var i=0;i<rows.length;i++){ if(rows[i][idCol]===id){idx=i;break;} }
+  if (idx < 0) return {success:false, error:'レコードが見つかりません'};
+  sh.deleteRow(idx+2);
+  return {success:true};
+}`;
+
+// =============================================
+// Token Management
+// =============================================
+function getToken() {
+  var t = localStorage.getItem('hitomemoToken');
+  if (!t) {
+    t = Array.from(crypto.getRandomValues(new Uint8Array(24)))
+         .map(function(b){ return b.toString(16).padStart(2,'0'); }).join('');
+    localStorage.setItem('hitomemoToken', t);
+  }
+  return t;
+}
+
+// =============================================
+// App State
+// =============================================
+var state = {
+  gasUrl: localStorage.getItem('gasUrl') || '',
+  fields: [],
+  records: [],
+  view: 'list',          // list | detail | form | settings
+  selected: null,        // currently selected record
+  isEditing: false,
+  searchTerm: '',
+  sortMode: 'new',
+  pendingFields: []      // unsaved field changes in settings
+};
+
+// =============================================
+// Utility
+// =============================================
+function esc(str) {
+  var d = document.createElement('div');
+  d.appendChild(document.createTextNode(String(str)));
+  return d.innerHTML;
+}
+
+function toast(msg, ms) {
+  var el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(function(){ el.classList.remove('show'); }, ms || 2500);
+}
+
+function fmtDate(iso) {
+  if (!iso) return '—';
+  try {
+    var d = new Date(iso);
+    return d.toLocaleDateString('ja-JP', {year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  } catch(e) { return iso; }
+}
+
+// =============================================
+// GAS API Call
+// =============================================
+async function callGAS(action, data) {
+  if (!state.gasUrl) throw new Error('GAS URLが設定されていません。設定画面で入力してください。');
+  var payload = Object.assign({ action: action, token: getToken() }, data || {});
+  var res = await fetch(state.gasUrl, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+    headers: { 'Content-Type': 'text/plain;charset=UTF-8' }
+  });
+  if (!res.ok) throw new Error('通信エラー (HTTP ' + res.status + ')');
+  var json = await res.json();
+  if (!json.success) throw new Error(json.error || '不明なエラー');
+  return json;
+}
+
+// =============================================
+// Init
+// =============================================
+async function init() {
+  // Embed GAS code (with unique token)
+  document.getElementById('gas-code-display').textContent = GAS_CODE.replace('{{HITOMEMO_TOKEN}}', getToken());
+  document.getElementById('gas-url-input').value = state.gasUrl;
+  // Show token in settings
+  var td = document.getElementById('token-display');
+  if (td) td.textContent = getToken();
+  updateConnStatus();
+
+  if (!state.gasUrl) {
+    switchToSettings();
+    toast('最初に設定画面でGAS URLを入力してください');
+    return;
+  }
+  await loadAll();
+}
+
+async function loadAll() {
+  document.getElementById('records-list').innerHTML = '<div class="loading-view"><div class="spinner"></div>読み込み中…</div>';
+  try {
+    var res = await Promise.all([callGAS('getFields'), callGAS('getRecords')]);
+    state.fields = res[0].fields;
+    state.records = res[1].records;
+    state.pendingFields = JSON.parse(JSON.stringify(state.fields));
+  } catch(err) {
+    document.getElementById('records-list').innerHTML =
+      '<div class="empty-state"><div class="icon">⚠️</div><p>読み込みに失敗しました<br>' + esc(err.message) + '</p></div>';
+    toast('エラー: ' + err.message, 4000);
+    return;
+  }
+  renderList();
+  renderFieldsUI();
+}
+
+// =============================================
+// View Management
+// =============================================
+function setView(v) {
+  document.querySelectorAll('.view').forEach(function(el){ el.classList.remove('active'); });
+  document.getElementById('view-' + v).classList.add('active');
+
+  document.querySelectorAll('.nav-btn').forEach(function(b){ b.classList.remove('active'); });
+  var navId = {list:'nav-list', settings:'nav-settings'};
+  if (navId[v]) document.getElementById(navId[v]).classList.add('active');
+
+  var titles = { list:'👥 HitoMemo', detail:'詳細', form: state.isEditing ? '編集' : '新規追加', settings:'⚙️ 設定' };
+  document.getElementById('header-title').textContent = titles[v] || 'HitoMemo';
+
+  var backBtn = document.getElementById('btn-back');
+  if (v === 'detail' || v === 'form') {
+    backBtn.classList.add('visible');
+  } else {
+    backBtn.classList.remove('visible');
+  }
+
+  state.view = v;
+
+  // Update count in header for list
+  if (v === 'list') {
+    var filtered = filterSort();
+    document.getElementById('header-title').textContent = '👥 HitoMemo（' + filtered.length + '人）';
+  }
+}
+
+function goBack() {
+  if (state.view === 'form' && state.isEditing && state.selected) {
+    showDetail(state.selected);
+  } else {
+    switchToList();
+  }
+}
+
+function switchToList() {
+  setView('list');
+  renderList();
+}
+
+function switchToSettings() {
+  renderFieldsUI();
+  updateConnStatus();
+  setView('settings');
+}
+
+// =============================================
+// List View
+// =============================================
+function filterSort() {
+  var records = state.records.slice();
+
+  // Search
+  if (state.searchTerm) {
+    var term = state.searchTerm.toLowerCase();
+    records = records.filter(function(r) {
+      return state.fields.some(function(f) {
+        return String(r[f.id] || '').toLowerCase().indexOf(term) >= 0;
+      });
+    });
+  }
+
+  // Sort
+  records.sort(function(a, b) {
+    if (state.sortMode === 'name') {
+      return String(a.name || '').localeCompare(String(b.name || ''), 'ja');
+    } else if (state.sortMode === 'old') {
+      return String(a['登録日時'] || '').localeCompare(String(b['登録日時'] || ''));
+    } else { // new (default)
+      return String(b['登録日時'] || '').localeCompare(String(a['登録日時'] || ''));
+    }
+  });
+
+  return records;
+}
+
+function renderList() {
+  var records = filterSort();
+  var container = document.getElementById('records-list');
+
+  // Update count
+  document.getElementById('header-title').textContent = '👥 HitoMemo（' + records.length + '人）';
+
+  if (records.length === 0) {
+    if (state.searchTerm) {
+      container.innerHTML = '<div class="empty-state"><div class="icon">🔍</div><p>「' + esc(state.searchTerm) + '」に一致する人が見つかりません</p></div>';
+    } else {
+      container.innerHTML = '<div class="empty-state"><div class="icon">👤</div><p>まだ登録されていません<br>「➕ 追加」から登録しましょう</p></div>';
+    }
+    return;
+  }
+
+  container.innerHTML = records.map(function(r) {
+    var name = r.name || '（名前なし）';
+    var sub = [r.job, r.location].filter(Boolean).join(' · ');
+    var ct = r.contact_type || '';
+    var badgeClass = ct === '新規' ? 'badge-new' : ct === '既存' ? 'badge-existing' : ct === '被り' ? 'badge-dup' : '';
+    return '<div class="record-card" onclick="showDetailById(\'' + r.ID + '\')">' +
+      '<div class="card-body">' +
+        '<div class="card-name">' + esc(name) + '</div>' +
+        (sub ? '<div class="card-sub">' + esc(sub) + '</div>' : '') +
+      '</div>' +
+      (ct && badgeClass ? '<span class="card-badge ' + badgeClass + '">' + esc(ct) + '</span>' : '') +
+      '<span class="card-arrow">›</span>' +
+    '</div>';
+  }).join('');
+}
+
+function onSearch(val) {
+  state.searchTerm = val;
+  renderList();
+}
+
+function onSort(val) {
+  state.sortMode = val;
+  renderList();
+}
+
+// =============================================
+// Detail View
+// =============================================
+function showDetailById(id) {
+  var r = state.records.find(function(x){ return x.ID === id; });
+  if (r) showDetail(r);
+}
+
+function showDetail(record) {
+  state.selected = record;
+  state.isEditing = false;
+
+  // Group fields by type
+  var basicIds = ['name','location','age','job','source','contact_type','method'];
+  var goalIds  = ['goal','goal_achieved','goal_deadline','goal_missing','goal_steps'];
+  var memoId   = 'memo';
+
+  var basicFields = state.fields.filter(function(f){ return basicIds.indexOf(f.id) >= 0; });
+  var goalFields  = state.fields.filter(function(f){ return goalIds.indexOf(f.id) >= 0; });
+  var otherFields = state.fields.filter(function(f){
+    return basicIds.indexOf(f.id) < 0 && goalIds.indexOf(f.id) < 0 && f.id !== memoId;
+  });
+  var memoField = state.fields.find(function(f){ return f.id === memoId; });
+
+  // If no groupings match (custom fields only), show all in one group
+  if (!basicFields.length && !goalFields.length) {
+    basicFields = state.fields.filter(function(f){ return f.id !== memoId; });
+  }
+
+  function section(title, fields) {
+    if (!fields.length) return '';
+    var rows = fields.map(function(f) {
+      var val = record[f.id] || '';
+      return '<div class="detail-row"><div class="detail-label">' + esc(f.label) + '</div>' +
+        '<div class="detail-value' + (val ? '' : ' empty') + '">' + (val ? esc(val) : '未入力') + '</div></div>';
+    }).join('');
+    return '<div class="detail-section"><div class="detail-section-title">' + esc(title) + '</div>' + rows + '</div>';
+  }
+
+  var html = [
+    section('基本情報', basicFields),
+    goalFields.length ? section('目標・ゴール', goalFields) : '',
+    otherFields.length ? section('その他', otherFields) : '',
+    memoField ? section('メモ', [memoField]) : '',
+    '<div class="detail-section"><div class="detail-row"><div class="detail-label">登録日時</div><div class="detail-value">' + fmtDate(record['登録日時']) + '</div></div>' +
+    '<div class="detail-row"><div class="detail-label">更新日時</div><div class="detail-value">' + fmtDate(record['更新日時']) + '</div></div></div>'
+  ].join('');
+
+  document.getElementById('detail-content').innerHTML = html;
+  setView('detail');
+}
+
+// =============================================
+// Form View
+// =============================================
+function showAddForm() {
+  if (!state.gasUrl) { toast('先に設定画面でGAS URLを入力してください'); switchToSettings(); return; }
+  if (!state.fields.length) { toast('項目が読み込まれていません。接続を確認してください'); return; }
+  state.selected = null;
+  state.isEditing = false;
+  renderForm(null);
+  setView('form');
+}
+
+function editCurrent() {
+  state.isEditing = true;
+  renderForm(state.selected);
+  setView('form');
+}
+
+function renderForm(record) {
+  var html = '<div style="padding:16px;">';
+  state.fields.forEach(function(f) {
+    var val = record ? (record[f.id] || '') : '';
+    var id = 'fi_' + f.id;
+    var input;
+    if (f.type === 'textarea') {
+      input = '<textarea class="form-control" id="' + id + '" rows="3">' + esc(val) + '</textarea>';
+    } else if (f.type === 'select' && f.options) {
+      var opts = f.options.split(',').map(function(o){ return o.trim(); }).filter(Boolean);
+      input = '<select class="form-control" id="' + id + '">' +
+        '<option value="">選択してください</option>' +
+        opts.map(function(o){ return '<option value="' + esc(o) + '"' + (val === o ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') +
+        '</select>';
+    } else if (f.type === 'date') {
+      input = '<input type="date" class="form-control" id="' + id + '" value="' + esc(val) + '">';
+    } else if (f.type === 'number') {
+      input = '<input type="number" class="form-control" id="' + id + '" value="' + esc(val) + '" placeholder="数字を入力">';
+    } else {
+      input = '<input type="text" class="form-control" id="' + id + '" value="' + esc(val) + '" placeholder="' + esc(f.label) + 'を入力">';
+    }
+    html += '<div class="form-group"><label class="form-label" for="' + id + '">' +
+      esc(f.label) + (f.required ? '<span class="required">*</span>' : '') + '</label>' + input + '</div>';
+  });
+
+  html += '<button class="btn btn-primary" onclick="submitForm()">💾 ' + (record ? '変更を保存' : '追加する') + '</button>' +
+          '<button class="btn btn-secondary" onclick="goBack()">キャンセル</button>' +
+          '</div>';
+
+  document.getElementById('form-container').innerHTML = html;
+}
+
+async function submitForm() {
+  // Validate required
+  for (var i = 0; i < state.fields.length; i++) {
+    var f = state.fields[i];
+    if (f.required) {
+      var el = document.getElementById('fi_' + f.id);
+      if (!el || !el.value.trim()) {
+        toast('「' + f.label + '」は必須項目です');
+        if (el) el.focus();
+        return;
+      }
+    }
+  }
+
+  // Collect values
+  var record = {};
+  state.fields.forEach(function(f) {
+    var el = document.getElementById('fi_' + f.id);
+    if (el) record[f.id] = el.value.trim();
+  });
+
+  if (state.selected) record.ID = state.selected.ID;
+
+  try {
+    if (state.selected) {
+      await callGAS('updateRecord', { record: record });
+      var idx = state.records.findIndex(function(r){ return r.ID === state.selected.ID; });
+      if (idx >= 0) {
+        state.records[idx] = Object.assign({}, state.records[idx], record);
+        state.selected = state.records[idx];
+      }
+      toast('✅ 更新しました');
+      showDetail(state.selected);
+    } else {
+      var res = await callGAS('addRecord', { record: record });
+      record.ID = res.id;
+      record['登録日時'] = new Date().toISOString();
+      record['更新日時'] = record['登録日時'];
+      state.records.unshift(record);
+      toast('✅ 追加しました！');
+      switchToList();
+    }
+  } catch(err) {
+    toast('エラー: ' + err.message, 4000);
+  }
+}
+
+// =============================================
+// Delete
+// =============================================
+function confirmDelete() {
+  var name = (state.selected && state.selected.name) || '（名前なし）';
+  var overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.innerHTML =
+    '<div class="modal-sheet">' +
+      '<div class="modal-title">🗑️ 削除の確認</div>' +
+      '<div class="modal-desc">「' + esc(name) + '」を削除します。<br>この操作は取り消せません。</div>' +
+      '<div class="modal-btns">' +
+        '<button class="btn btn-secondary" style="flex:1" onclick="document.querySelector(\'.modal-overlay\').remove()">キャンセル</button>' +
+        '<button class="btn btn-danger" style="flex:1" onclick="doDelete()">削除する</button>' +
+      '</div>' +
+    '</div>';
+  document.body.appendChild(overlay);
+}
+
+async function doDelete() {
+  var overlay = document.querySelector('.modal-overlay');
+  if (overlay) overlay.remove();
+  try {
+    await callGAS('deleteRecord', { id: state.selected.ID });
+    state.records = state.records.filter(function(r){ return r.ID !== state.selected.ID; });
+    state.selected = null;
+    toast('✅ 削除しました');
+    switchToList();
+  } catch(err) {
+    toast('エラー: ' + err.message, 4000);
+  }
+}
+
+// =============================================
+// Settings
+// =============================================
+function updateConnStatus() {
+  var el = document.getElementById('conn-status');
+  if (state.gasUrl) {
+    el.innerHTML = '<span class="dot dot-ok"></span> 接続設定済み';
+  } else {
+    el.innerHTML = '<span class="dot dot-ng"></span> 未設定（GAS URLを入力してください）';
+  }
+}
+
+async function saveGasUrl() {
+  var url = document.getElementById('gas-url-input').value.trim();
+  if (!url) { toast('URLを入力してください'); return; }
+  if (url.indexOf('script.google.com') < 0) {
+    toast('Google Apps ScriptのURLを入力してください（script.google.com を含む形式）');
+    return;
+  }
+  state.gasUrl = url;
+  localStorage.setItem('gasUrl', url);
+  updateConnStatus();
+  toast('✅ 保存しました。データを読み込んでいます…');
+  await loadAll();
+  switchToList();
+}
+
+function copyCode() {
+  var code = GAS_CODE.replace('{{HITOMEMO_TOKEN}}', getToken());
+  navigator.clipboard.writeText(code).then(function() {
+    toast('✅ コードをコピーしました！Apps Scriptに貼り付けてください');
+  }).catch(function() {
+    toast('コピーできませんでした。コードを手動で選択してコピーしてください');
+  });
+}
+
+// =============================================
+// Field Management
+// =============================================
+function renderFieldsUI() {
+  var container = document.getElementById('fields-list-ui');
+  if (!state.pendingFields.length) {
+    container.innerHTML = '<p class="text-secondary">項目がありません</p>';
+    return;
+  }
+  var typeLabels = { text:'1行', textarea:'複数行', select:'選択', date:'日付', number:'数字' };
+  container.innerHTML = state.pendingFields.map(function(f) {
+    return '<div class="field-item">' +
+      '<span class="field-grip">⠿</span>' +
+      '<span class="field-item-label">' + esc(f.label) + '</span>' +
+      '<span class="field-item-type">' + (typeLabels[f.type] || f.type) + '</span>' +
+      '<button class="field-del-btn" onclick="removeField(\'' + f.id + '\')" title="削除">×</button>' +
+    '</div>';
+  }).join('');
+}
+
+function toggleOptionsRow() {
+  var type = document.getElementById('new-field-type').value;
+  document.getElementById('options-row').style.display = type === 'select' ? 'block' : 'none';
+}
+
+function addNewField() {
+  var label = document.getElementById('new-field-label').value.trim();
+  var type  = document.getElementById('new-field-type').value;
+  var opts  = document.getElementById('new-field-options').value.trim();
+  if (!label) { toast('項目名を入力してください'); return; }
+  var id = 'cf_' + Date.now();
+  state.pendingFields.push({ id: id, label: label, type: type, options: opts, required: false });
+  renderFieldsUI();
+  document.getElementById('new-field-label').value = '';
+  document.getElementById('new-field-options').value = '';
+  document.getElementById('options-row').style.display = 'none';
+  document.getElementById('new-field-type').value = 'text';
+  toast('追加しました。「保存」を押すと確定します');
+}
+
+function removeField(id) {
+  var f = state.pendingFields.find(function(x){ return x.id === id; });
+  if (!f) return;
+  if (!confirm('「' + f.label + '」を削除しますか？\nこの項目のデータはスプレッドシートから消えます。')) return;
+  state.pendingFields = state.pendingFields.filter(function(x){ return x.id !== id; });
+  renderFieldsUI();
+  toast('削除しました。「保存」を押すと確定します');
+}
+
+async function saveFields() {
+  if (!state.gasUrl) { toast('先にGAS URLを設定してください'); return; }
+  if (!state.pendingFields.length) { toast('項目が1つもありません'); return; }
+  try {
+    await callGAS('updateFields', { fields: state.pendingFields });
+    state.fields = JSON.parse(JSON.stringify(state.pendingFields));
+    toast('✅ 項目を保存しました。データを再読み込みしています…');
+    await loadAll();
+  } catch(err) {
+    toast('エラー: ' + err.message, 4000);
+  }
+}
+
+// =============================================
+// Boot
+// =============================================
+init();
+</script>
+
+</body>
+</html>
